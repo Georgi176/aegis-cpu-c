@@ -1,0 +1,25 @@
+name: CI
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+    branches: [ main ]
+
+jobs:
+  build-and-verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install verification tools
+        run: sudo apt-get update && sudo apt-get install -y cmake valgrind cppcheck
+      - name: Configure and build with CMake
+        run: cmake -B build && cmake --build build
+      - name: Run CTest unit tests
+        run: ctest --test-dir build --output-on-failure
+      - name: Run demo binary
+        run: ./build/aegis-cpu
+      - name: Static analysis (cppcheck)
+        run: cppcheck --enable=warning,style,performance,portability --error-exitcode=1 -I include src tests
+      - name: Memory leak check (Valgrind)
+        run: valgrind --leak-check=full --error-exitcode=1 ./build/test_aegis_cpu
